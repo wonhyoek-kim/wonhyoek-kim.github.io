@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>새해 덕담 뽑기</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+    padding: 20px; text-align: center; background: #fff3d6; color: #3a1f1f;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    word-break: keep-all; overflow-x: hidden;
+  }
+  h1 { margin: 0; font-size: clamp(30px, 9vw, 48px); color: #96182a; }
+  p { margin: 0; font-size: clamp(20px, 5.5vw, 26px); }
+  button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 4px solid #1a6f8a; outline-offset: 4px; }
+  #pouch { background: none; padding: 0; width: min(64vw, 42vh, 300px); }
+  #pouch svg { display: block; width: 100%; height: auto; }
+  #pouch.shake { animation: shake .45s; }
+  #card {
+    width: min(100%, 560px); min-height: 220px; padding: 28px 20px;
+    display: flex; align-items: center; justify-content: center;
+    background: #fffdf5; border: 6px solid #f6c446; border-radius: 24px;
+    font-size: clamp(32px, 9.5vw, 52px); font-weight: 700; line-height: 1.4;
+    animation: open .35s ease-out;
+  }
+  #again { background: #96182a; color: #fff; font-size: 26px; font-weight: 700; padding: 18px 36px; border-radius: 999px; }
+  [hidden] { display: none !important; }
+  @keyframes shake { 20%, 60% { transform: rotate(-9deg); } 40%, 80% { transform: rotate(9deg); } }
+  @keyframes open { from { transform: scaleY(.1); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #pouch.shake, #card { animation: none; } }
+</style>
+</head>
+<body>
+  <h1>새해 덕담 뽑기</h1>
+  <button id="pouch" aria-label="복주머니를 눌러 덕담 뽑기">
+    <svg viewBox="0 0 240 250" aria-hidden="true">
+      <path d="M78 70 50 14l34 15L106 4l14 24L134 4l22 25 34-15-28 56z" fill="#96182a"/>
+      <path d="M74 62h92c46 36 62 70 62 106 0 50-42 74-108 74S12 218 12 168c0-36 16-70 62-106z" fill="#c82c34"/>
+      <rect x="66" y="56" width="108" height="16" rx="8" fill="#f6c446"/>
+      <path d="M120 66 60 104l10 36M120 66l60 38-10 36" fill="none" stroke="#f6c446" stroke-width="7" stroke-linejoin="round"/>
+      <circle cx="120" cy="166" r="48" fill="#f6c446"/>
+      <text x="120" y="188" text-anchor="middle" font-size="62" font-weight="700" fill="#96182a">복</text>
+    </svg>
+  </button>
+  <div id="card" aria-live="polite" hidden></div>
+  <p id="info">복주머니를 눌러 주세요</p>
+  <button id="again" hidden>하나 더 뽑기</button>
+<script>
+  // 덕담은 여기서 바꾸면 돼요
+  const wishes = [
+    '새해에는 웃을 일이 더 많아질 거예요',
+    '올해도 건강이 최고! 잘 먹고 잘 자요',
+    '바라던 일이 하나씩 이루어질 거예요',
+    '뜻밖의 좋은 소식이 찾아올 거예요',
+    '걱정은 줄고 여유는 늘어날 거예요',
+    '좋은 사람을 많이 만날 거예요',
+    '작은 도전이 큰 기쁨이 될 거예요',
+    '맛있는 밥을 함께 자주 먹어요',
+    '천천히 가도 괜찮아요. 잘하고 있어요',
+    '올해는 나를 더 아껴 주세요',
+    '하루하루 마음 편한 날이 많을 거예요',
+    '새해 복 많이 받고, 많이 나눠 주세요'
+  ];
+  const $ = id => document.getElementById(id);
+  let bag = [], last = '', busy = false;
+
+  // 12개를 섞어 두고 하나씩 꺼낸다. 다 나올 때까지 같은 덕담은 나오지 않는다
+  function draw() {
+    if (!bag.length) {
+      bag = [...wishes];
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      if (bag[bag.length - 1] === last) bag.reverse();
+    }
+    return last = bag.pop();
+  }
+  $('pouch').addEventListener('click', () => {
+    if (busy) return;
+    busy = true;
+    $('pouch').classList.add('shake');
+    setTimeout(() => {
+      $('pouch').classList.remove('shake');
+      $('pouch').hidden = true;
+      $('card').textContent = draw();
+      $('card').hidden = $('again').hidden = false;
+      $('info').textContent = `덕담 ${wishes.length}개 중 ${wishes.length - bag.length}번째`;
+      busy = false;
+    }, 450);
+  });
+  $('again').addEventListener('click', () => {
+    $('card').hidden = $('again').hidden = true;
+    $('pouch').hidden = false;
+    $('info').textContent = '복주머니를 눌러 주세요';
+  });
+</script>
+</body>
+</html>
