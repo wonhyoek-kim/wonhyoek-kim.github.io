@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>점심 메뉴 룰렛</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px 16px 32px; text-align: center; background: #fff3d6; color: #08383e;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; word-break: keep-all;
+  }
+  h1 { margin: 0; font-size: clamp(28px, 8vw, 42px); color: #d84a22; }
+  #box { position: relative; width: min(84vw, 360px); padding-top: 14px; }
+  #wheel { display: block; width: 100%; height: auto; }
+  #turn { transform-origin: 0 0; }
+  #pin {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 1;
+    border: 18px solid transparent; border-top: 36px solid #08383e; border-bottom: 0;
+  }
+  #result { margin: 0; min-height: 1.4em; font-size: clamp(28px, 8vw, 40px); font-weight: 700; }
+  #go {
+    font: inherit; font-size: 26px; font-weight: 700; padding: 14px 44px; border: 0; border-radius: 999px;
+    background: #0f766e; color: #fff; cursor: pointer; touch-action: manipulation;
+  }
+  #go:disabled { background: #5d7376; cursor: default; }
+  fieldset { width: min(100%, 400px); margin: 6px 0 0; padding: 12px; border: 2px solid #e2d3a9; border-radius: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  legend { padding: 0 8px; font-size: 18px; }
+  input { font: inherit; font-size: 18px; width: 100%; min-width: 0; padding: 10px; border: 2px solid #b9c6c8; border-radius: 10px; background: #fff; color: inherit; }
+  :focus-visible { outline: 4px solid #1a6f8a; outline-offset: 2px; }
+</style>
+</head>
+<body>
+  <h1>점심 메뉴 룰렛</h1>
+  <div id="box">
+    <div id="pin"></div>
+    <svg id="wheel" viewBox="-104 -104 208 208" aria-hidden="true"><circle r="103" fill="#08383e"/><g id="turn"></g><circle r="13" fill="#fff" stroke="#08383e" stroke-width="5"/></svg>
+  </div>
+  <p id="result" aria-live="polite">뭐 먹지?</p>
+  <button id="go">돌리기</button>
+  <fieldset id="menus"><legend>메뉴 바꾸기 (빈칸은 빠져요)</legend></fieldset>
+<script>
+  // 처음 메뉴는 여기서 바꾸면 돼요
+  const first = ['김치찌개', '돈가스', '김밥', '국수', '비빔밥', '제육볶음'];
+  const colors = ['#ffd84d', '#ffb199', '#a9e5cf', '#b9dcf5', '#ffe9a8', '#d9c8f2'];
+  const $ = id => document.getElementById(id);
+  let list = [], angle = 0, busy = false;
+
+  first.forEach((name, i) => {
+    const box = document.createElement('input');
+    box.value = name; box.maxLength = 7; box.setAttribute('aria-label', `메뉴 ${i + 1}`);
+    box.addEventListener('input', draw);
+    $('menus').append(box);
+  });
+
+  function draw() {
+    list = [...document.querySelectorAll('input')].map(x => x.value.trim()).filter(Boolean);
+    const n = list.length, step = 360 / n, half = step / 2 * Math.PI / 180;
+    $('turn').replaceChildren(...list.flatMap((name, i) => {
+      const make = (tag, set) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in set) e.setAttribute(k, set[k]); return e; };
+      const x = 98 * Math.sin(half), y = -98 * Math.cos(half), turn = `rotate(${i * step})`;
+      const slice = n === 1 ? make('circle', { r: 98, fill: colors[i] })
+        : make('path', { d: `M0 0L${-x} ${y}A98 98 0 0 1 ${x} ${y}Z`, fill: colors[i], stroke: '#fff', 'stroke-width': 2, transform: turn });
+      const text = make('text', { y: -62, 'text-anchor': 'middle', 'font-size': name.length > 4 ? 11 : 16, 'font-weight': 700, fill: '#08383e', transform: turn });
+      text.textContent = name;
+      return [slice, text];
+    }));
+    $('go').disabled = busy || n < 2;
+    if (!busy) $('result').textContent = n < 2 ? '메뉴를 2개 이상 적어 주세요' : '뭐 먹지?';
+  }
+
+  function spin() {
+    busy = true;
+    document.querySelectorAll('input').forEach(x => x.disabled = true);
+    $('go').disabled = true;
+    $('result').textContent = '두구두구…';
+    const step = 360 / list.length, pick = Math.floor(Math.random() * list.length);
+    // 칸의 경계에 멈추지 않게 가운데 쪽에서만 멈춘다
+    const stop = -pick * step + (Math.random() - .5) * step * .7;
+    const from = angle % 360, to = 360 * 5 + ((stop % 360) + 360) % 360;
+    const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 3000, t0 = performance.now();
+    (function move(now) {
+      const u = Math.min(1, Math.max(0, (now - t0) / time));
+      angle = from + (to - from) * (1 - (1 - u) ** 3);
+      $('turn').setAttribute('transform', `rotate(${angle})`);
+      if (u < 1) return requestAnimationFrame(move);
+      // 결과는 바늘이 실제로 가리키는 칸에서 읽는다
+      const i = Math.round((((-angle % 360) + 360) % 360) / step) % list.length;
+      $('result').textContent = `오늘은 ${list[i]}!`;
+      busy = false;
+      $('go').disabled = false;
+      document.querySelectorAll('input').forEach(x => x.disabled = false);
+    })(t0);
+  }
+  $('go').addEventListener('click', spin);
+  draw();
+</script>
+</body>
+</html>
