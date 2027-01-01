@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생일 축하해!</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh; overflow-x: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center; background: #23355e; color: #fff;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+  [hidden] { display: none !important; }
+  h1 { font-size: clamp(26px, 7.5vw, 42px); margin: 0 0 8px; line-height: 1.35; word-break: keep-all; }
+  #hint { font-size: 19px; margin: 0 0 28px; color: #ffe08a; }
+  .candles { display: flex; justify-content: center; gap: 12px; }
+  .candle { /* 누르는 자리는 촛불보다 넓게 */
+    width: 64px; height: 120px; padding: 0; border: 0; background: none; cursor: pointer;
+    position: relative; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  .stick { position: absolute; left: 24px; bottom: 0; width: 16px; height: 70px; border-radius: 5px 5px 0 0;
+    background: repeating-linear-gradient(45deg, #ff8fab 0 8px, #fff 8px 16px); }
+  .flame { position: absolute; left: 20px; top: 8px; width: 24px; height: 40px;
+    border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; background: #ffd23f; box-shadow: 0 0 24px #ffb703;
+    transform-origin: 50% 100%; animation: flick .5s ease-in-out infinite alternate; }
+  .candle.out .flame { background: #aab4c8; box-shadow: none; animation: smoke .8s ease-out forwards; }
+  @keyframes flick { to { transform: scale(.88, 1.08) rotate(3deg); } }
+  @keyframes smoke { to { transform: translateY(-30px) scale(.4); opacity: 0; } }
+  .cake { width: 260px; max-width: 78vw; margin: 0 auto; }
+  .top { height: 56px; background: #fff3f6; border-radius: 18px 18px 0 0; border-bottom: 14px solid #ff8fab; }
+  .bottom { height: 76px; background: #c98a5b; border-radius: 0 0 14px 14px; }
+  #letter { width: min(420px, 100%); background: #fffaf0; color: #33302b; border-radius: 20px; padding: 30px 24px; animation: open .6s ease-out; }
+  #letter h1 { color: #e0507a; }
+  #letter p { font-size: 20px; line-height: 1.6; margin: 12px 0; word-break: keep-all; overflow-wrap: anywhere; opacity: 0; animation: show .6s forwards; }
+  @keyframes open { from { transform: scale(.6); opacity: 0; } }
+  @keyframes show { to { opacity: 1; } }
+  .confetti { position: fixed; top: -30px; width: 10px; height: 16px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(115vh) rotate(700deg); } }
+</style>
+</head>
+<body>
+  <main id="party">
+    <h1 id="title"></h1>
+    <p id="hint" aria-live="polite">촛불을 눌러서 꺼 보세요</p>
+    <div class="candles" id="candles"></div>
+    <div class="cake"><div class="top"></div><div class="bottom"></div></div>
+  </main>
+  <section id="letter" hidden><h1 id="letterTitle" tabindex="-1"></h1></section>
+<script>
+  // ▼ 여기만 바꾸면 돼요. 공개 페이지라 진짜 이름 대신 별명을 쓰세요.
+  const NICKNAME = '별이';
+  const LETTER = ['오늘은 네가 주인공이야.', '늘 곁에 있어 줘서 고마워.', '맛있는 거 먹으러 가자!'];
+  const CANDLES = 3;
+  // ▲ 여기까지
+
+  const $ = id => document.getElementById(id);
+  let left = CANDLES;
+  $('title').textContent = NICKNAME + ', 생일 축하해!';
+  $('letterTitle').textContent = NICKNAME + '에게';
+
+  for (let i = 1; i <= CANDLES; i++) {
+    const b = document.createElement('button');
+    b.className = 'candle';
+    b.setAttribute('aria-label', i + '번째 촛불 끄기');
+    b.innerHTML = '<span class="flame"></span><span class="stick"></span>';
+    b.addEventListener('click', () => {
+      if (b.classList.contains('out')) return;   // 같은 촛불은 한 번만 센다
+      b.classList.add('out');
+      left--;
+      $('hint').textContent = left ? '촛불이 ' + left + '개 남았어요' : '소원이 이루어질 거예요!';
+      if (left === 0) { confetti(); setTimeout(openLetter, 1200); }
+    });
+    $('candles').appendChild(b);
+  }
+
+  // 촛불이 모두 꺼진 다음에만 편지를 연다
+  function openLetter() {
+    $('party').hidden = true;
+    LETTER.forEach((line, i) => {
+      const p = document.createElement('p');
+      p.textContent = line;
+      p.style.animationDelay = 0.6 + i * 0.9 + 's';
+      $('letter').appendChild(p);
+    });
+    $('letter').hidden = false;
+    $('letterTitle').focus();
+  }
+
+  function confetti() {
+    for (let i = 0; i < 50; i++) {
+      const s = document.createElement('span');
+      s.className = 'confetti';
+      s.style.background = ['#ffd23f', '#ff8fab', '#6fd3c7', '#fff'][i % 4];
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.animationDuration = 2 + Math.random() * 2 + 's';
+      s.style.animationDelay = Math.random() * 0.8 + 's';
+      s.addEventListener('animationend', () => s.remove());
+      document.body.appendChild(s);
+    }
+  }
+</script>
+</body>
+</html>
