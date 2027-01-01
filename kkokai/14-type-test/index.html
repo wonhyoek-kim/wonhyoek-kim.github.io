@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나는 어떤 여행 친구일까?</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh; padding: 20px;
+    display: flex; align-items: center; justify-content: center;
+    background: #fff3d6; color: #1f3a3a; text-align: center; word-break: keep-all;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+  main { width: 100%; max-width: 440px; }
+  .emoji { font-size: 76px; line-height: 1.2; }
+  h1 { font-size: clamp(25px, 7vw, 34px); line-height: 1.35; margin: 12px 0 20px; }
+  p { font-size: 18px; line-height: 1.6; margin: 0 0 20px; }
+  .small { font-size: 15px; color: #5d6f6f; margin: 20px 0 0; }
+  .bar { height: 10px; border-radius: 9px; background: #ecdcb4; overflow: hidden; margin-bottom: 18px; }
+  .bar div { height: 100%; background: #0f8a83; transition: width .25s; }
+  button {
+    display: block; width: 100%; margin: 12px 0 0; padding: 15px 16px; cursor: pointer;
+    font: inherit; font-size: 18px; font-weight: 700; color: inherit; touch-action: manipulation;
+    background: #fff; border: 2px solid #e2d3a9; border-radius: 16px;
+  }
+  button:active { background: #e5f7ee; border-color: #0f8a83; }
+  button.main { background: #0f8a83; border-color: #0f8a83; color: #fff; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+  const types = {
+    plan:  { emoji: '🗺️', name: '계획 대장', text: '일정표만 봐도 든든한 친구예요. 덕분에 아무도 길을 잃지 않아요.' },
+    food:  { emoji: '🍜', name: '맛집 대장', text: '맛있는 냄새를 따라가는 친구예요. 덕분에 모두 배부르게 돌아와요.' },
+    photo: { emoji: '📸', name: '사진 대장', text: '예쁜 순간을 놓치지 않는 친구예요. 덕분에 추억이 오래 남아요.' },
+    rest:  { emoji: '🛌', name: '휴식 대장', text: '쉬어 갈 줄 아는 친구예요. 덕분에 모두 마음이 편해요.' }
+  };
+
+  // 답마다 어떤 유형의 점수가 오르는지 적어 둔다
+  const questions = [
+    { q: '여행이 정해졌어요. 가장 먼저 하는 일은?', a: [['일정표 만들기', 'plan'], ['맛집 찾기', 'food'], ['사진 명소 찾기', 'photo'], ['편한 숙소 찾기', 'rest']] },
+    { q: '가방에 꼭 넣는 것은?', a: [['카메라', 'photo'], ['편한 베개', 'rest'], ['여행 일정표', 'plan'], ['맛집 목록', 'food']] },
+    { q: '친구가 조금 늦는대요. 그동안 나는?', a: [['간식 사 먹기', 'food'], ['다음 일정 다시 짜기', 'plan'], ['앉아서 쉬기', 'rest'], ['주변 사진 찍기', 'photo']] },
+    { q: '여행지에 비가 와요!', a: [['숙소에서 뒹굴기', 'rest'], ['비 오는 거리 찍기', 'photo'], ['따뜻한 국물 먹기', 'food'], ['미리 짠 비 오는 날 계획', 'plan']] },
+    { q: '여행이 끝나고 가장 뿌듯한 것은?', a: [['계획을 다 해낸 것', 'plan'], ['가득 찬 사진첩', 'photo'], ['푹 쉬고 온 것', 'rest'], ['또 먹고 싶은 그 맛', 'food']] }
+  ];
+
+  let picked = [];
+  const app = document.getElementById('app');
+
+  // 가장 많이 고른 유형이 결과. 점수가 같으면 더 나중에 고른 유형으로 정한다
+  function getResult(list) {
+    const score = {};
+    list.forEach(t => score[t] = (score[t] || 0) + 1);
+    const best = Math.max(...Object.values(score));
+    return [...list].reverse().find(t => score[t] === best);
+  }
+
+  function start() {
+    picked = [];
+    app.innerHTML = `<div class="emoji">🧳</div><h1>나는 어떤 여행 친구일까?</h1>
+      <p>질문 5개에 답하면<br>내 유형이 나와요.</p>
+      <button class="main" id="go">시작하기</button>
+      <p class="small">재미로만 보는 테스트예요. 답은 저장하지 않아요.</p>`;
+    document.getElementById('go').onclick = ask;
+  }
+
+  function ask() {
+    const n = picked.length, item = questions[n];
+    app.innerHTML = `<div class="bar"><div style="width:${(n + 1) * 20}%"></div></div>
+      <p>질문 ${n + 1} / ${questions.length}</p><h1>${item.q}</h1>`;
+    item.a.forEach(([label, type]) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.onclick = () => { picked.push(type); picked.length < questions.length ? ask() : show(); };
+      app.appendChild(b);
+    });
+  }
+
+  function show() {
+    const r = types[getResult(picked)];
+    app.innerHTML = `<p>나는</p><div class="emoji">${r.emoji}</div><h1>${r.name}</h1><p>${r.text}</p>
+      <button class="main" id="again">다시 하기</button>
+      <p class="small">재미로만 보는 테스트예요. 답은 저장하지 않아요.</p>`;
+    document.getElementById('again').onclick = start;
+  }
+
+  start();
+</script>
+</body>
+</html>
