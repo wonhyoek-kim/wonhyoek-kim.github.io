@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>초대장이 도착했어요</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center; background: #fff3d6; color: #1f3a3a;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+  .emoji { font-size: 84px; line-height: 1.2; }
+  h1 { font-size: clamp(28px, 8vw, 46px); margin: 16px 0 36px; line-height: 1.35; word-break: keep-all; }
+  .buttons { display: flex; gap: 16px; }
+  button {
+    font: inherit; font-size: 22px; font-weight: 700; padding: 16px 34px;
+    border: 0; border-radius: 999px; cursor: pointer; touch-action: manipulation;
+  }
+  #yes { background: #0f8a83; color: #fff; }
+  #no { background: #fff; color: #555; box-shadow: 0 2px 8px #0002; }
+  #no.run { position: fixed; transition: left .18s, top .18s; }
+  .confetti { position: fixed; top: -40px; font-size: 28px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(115vh) rotate(540deg); } }
+</style>
+</head>
+<body>
+  <div class="emoji" id="emoji">🍚</div>
+  <h1 id="msg">토요일에 같이 밥 먹을래?</h1>
+  <div class="buttons" id="buttons">
+    <button id="yes">좋아</button>
+    <button id="no">싫어</button>
+  </div>
+<script>
+  const yes = document.getElementById('yes');
+  const no = document.getElementById('no');
+
+  // '싫어' 버튼을 화면 안의 다른 자리로 옮긴다 ('좋아' 버튼과는 겹치지 않게)
+  function runAway(event) {
+    event.preventDefault();
+    const w = no.offsetWidth, h = no.offsetHeight, gap = 16;
+    const y = yes.getBoundingClientRect();
+    const old = no.getBoundingClientRect();
+    let left, top;
+    for (let i = 0; i < 100; i++) {
+      left = gap + Math.random() * (innerWidth - w - gap * 2);
+      top = gap + Math.random() * (innerHeight - h - gap * 2);
+      const hitsYes = left < y.right + gap && left + w > y.left - gap && top < y.bottom + gap && top + h > y.top - gap;
+      const far = Math.hypot(left - old.left, top - old.top) > 120;
+      if (!hitsYes && far) break;
+    }
+    no.classList.add('run');
+    no.style.left = left + 'px';
+    no.style.top = top + 'px';
+  }
+  no.addEventListener('pointermove', runAway);
+  no.addEventListener('pointerdown', runAway);
+  no.addEventListener('click', runAway);
+
+  yes.addEventListener('click', () => {
+    document.getElementById('emoji').textContent = '🎉';
+    document.getElementById('msg').textContent = '좋아! 토요일에 만나자';
+    document.getElementById('buttons').remove();
+    for (let i = 0; i < 40; i++) {
+      const s = document.createElement('span');
+      s.className = 'confetti';
+      s.textContent = ['🎉', '🍚', '💛', '✨'][i % 4];
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.animationDuration = 2 + Math.random() * 2 + 's';
+      s.style.animationDelay = Math.random() + 's';
+      s.addEventListener('animationend', () => s.remove());
+      document.body.appendChild(s);
+    }
+  });
+</script>
+</body>
+</html>
